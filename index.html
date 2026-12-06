@@ -342,11 +342,15 @@ html[dir="rtl"].js .rvx{clip-path:inset(0 0 0 100%)}
 
 <script>
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
-// reveal-on-scroll
-const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target);} }),{rootMargin:'0px 0px -8% 0px',threshold:.08}):null;
-function reveal(el){ if(!io||RM){ el.classList.add('in'); return; } io.observe(el); }
+// reveal-on-scroll (rect-based: works even while the element is clipped)
+const pend=new Set();
+function check(){ const h=innerHeight; for(const el of pend){ const r=el.getBoundingClientRect(); if(r.width===0&&r.height===0) continue; if(r.top<h*0.94&&r.bottom>-40){ el.classList.add('in'); pend.delete(el);} } }
+let tk=false; function sched(){ if(tk) return; tk=true; requestAnimationFrame(()=>{tk=false;check();}); }
+addEventListener('scroll',sched,{passive:true}); addEventListener('resize',sched);
+function reveal(el){ if(RM){ el.classList.add('in'); return; } pend.add(el); sched(); }
+const io=null;
 document.querySelectorAll('.rv,.rvx').forEach(reveal);
-setTimeout(()=>document.querySelectorAll('.rv:not(.in),.rvx:not(.in)').forEach(el=>{const r=el.getBoundingClientRect(); if(r.top<innerHeight) el.classList.add('in');}),2600);
+setInterval(check,700);
 const CATS={
   all:{ar:'الكل',en:'All'},
   cine:{ar:'سينمائي',en:'Cinematic'},
@@ -483,7 +487,7 @@ function renderGrid(){
 }
 function applyFilter(){
   order=[];
-  grid.querySelectorAll('.card').forEach(el=>{const show=cat==='all'||el.dataset.c===cat;el.hidden=!show;if(show)order.push(+el.dataset.i)});
+  grid.querySelectorAll('.card').forEach(el=>{const show=cat==='all'||el.dataset.c===cat;el.hidden=!show;if(show)order.push(+el.dataset.i)}); sched();
 }
 
 const lb=$('#lb'), lbVid=$('#lbVid'); let cur=-1, lastFocus=null;
@@ -586,11 +590,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',
 }));
 
 // count-up stats
-(function(){ const bs=document.querySelectorAll('.stat b'); if(RM||!io) return;
-  const o=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) return; o.unobserve(e.target); const el=e.target, end=+el.textContent; let s0=null;
-    function st(ts){ if(!s0) s0=ts; const p=Math.min(1,(ts-s0)/1100); el.textContent=Math.round(end*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(st); } requestAnimationFrame(st); }),{threshold:.5});
-  setTimeout(()=>bs.forEach(b=>o.observe(b)),1500);
-})();
+(function(){ if(RM) return; const bs=document.querySelectorAll('.stat b'); setTimeout(()=>bs.forEach(el=>{ const end=+el.textContent; let s0=null; function st(ts){ if(!s0) s0=ts; const p=Math.min(1,(ts-s0)/1100); el.textContent=Math.round(end*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(st); } requestAnimationFrame(st); }),1500); })();
 </script>
 
 </body>
