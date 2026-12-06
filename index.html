@@ -95,8 +95,9 @@ section{position:relative;z-index:1}
 .chip .n{font-family:var(--f-mono);font-size:12px;opacity:.7;margin-inline-start:6px}
 
 /* works grid — contact sheet */
-.grid{columns:3 300px;column-gap:16px}
-.card{break-inside:avoid;margin-bottom:16px;display:block;width:100%;text-align:start;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:0;cursor:pointer;overflow:hidden;transition:border-color .2s}
+.grid{row-gap:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:8px;column-gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:block;margin:0;width:100%;text-align:start;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:0;cursor:pointer;overflow:hidden;transition:border-color .2s}
 .card:hover{border-color:rgba(255,255,255,.35)}
 .card[hidden]{display:none!important}
 .thumb{position:relative;background:#000;overflow:hidden}
@@ -110,7 +111,7 @@ section{position:relative;z-index:1}
 .meta h3{font-size:16.5px;font-weight:600}
 .meta .tags{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--fg-3)}
 .meta .tags .client{color:var(--accent)}
-@media (max-width:640px){.grid{columns:2 150px;column-gap:10px}.card{margin-bottom:10px}.meta{padding:10px 12px 12px}.meta h3{font-size:14px}.meta .tags{font-size:11.5px}.play{display:none}}
+@media (max-width:640px){.grid{column-gap:10px;row-gap:10px}.meta{padding:10px 12px 12px}.meta h3{font-size:14px}.meta .tags{font-size:11.5px}.play{display:none}}
 
 /* clients */
 .logos{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:clamp(14px,3vw,28px)}
@@ -188,6 +189,7 @@ html[dir="rtl"] #intro.out{animation-name:wipeOutR}
 
 .js .rv{clip-path:inset(0 0 100% 0);transform:translateY(28px);transition:clip-path .9s cubic-bezier(.2,.7,.1,1),transform .9s cubic-bezier(.2,.7,.1,1)}
 .js .rv.in{clip-path:inset(0 0 -10% 0);transform:none}
+.js .rv.done,.js .rvx.done{clip-path:none!important;transform:none!important;transition:none!important}
 .js .rvx{clip-path:inset(0 100% 0 0);transition:clip-path 1s cubic-bezier(.77,0,.18,1)}
 html[dir="rtl"].js .rvx{clip-path:inset(0 0 0 100%)}
 .js .rvx.in,html[dir="rtl"].js .rvx.in{clip-path:inset(0 -2% 0 -2%)}
@@ -344,13 +346,20 @@ html[dir="rtl"].js .rvx{clip-path:inset(0 0 0 100%)}
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // reveal-on-scroll (rect-based: works even while the element is clipped)
 const pend=new Set();
-function check(){ const h=innerHeight; for(const el of pend){ const r=el.getBoundingClientRect(); if(r.width===0&&r.height===0) continue; if(r.top<h*0.94&&r.bottom>-40){ el.classList.add('in'); pend.delete(el);} } }
+function check(){ const h=innerHeight; for(const el of pend){ const r=el.getBoundingClientRect(); if(r.width===0&&r.height===0) continue; if(r.top<h*0.94&&r.bottom>-40){ el.classList.add('in'); pend.delete(el); setTimeout(()=>el.classList.add('done'),1300);} } }
 let tk=false; function sched(){ if(tk) return; tk=true; requestAnimationFrame(()=>{tk=false;check();}); }
 addEventListener('scroll',sched,{passive:true}); addEventListener('resize',sched);
-function reveal(el){ if(RM){ el.classList.add('in'); return; } pend.add(el); sched(); }
+function reveal(el){ if(RM){ el.classList.add('in','done'); return; } pend.add(el); sched(); }
 const io=null;
 document.querySelectorAll('.rv,.rvx').forEach(reveal);
 setInterval(check,700);
+
+// masonry: row spans from real card heights (CSS grid, no columns)
+function layout(){ const g=document.getElementById('grid'); if(!g) return; const cs=getComputedStyle(g); const row=parseFloat(cs.gridAutoRows)||8, gap=parseFloat(cs.rowGap)||16;
+  g.querySelectorAll('.card').forEach(c=>{ if(c.hidden) return; c.style.gridRowEnd='auto'; const h=c.getBoundingClientRect().height; c.style.gridRowEnd='span '+Math.ceil((h+gap)/(row+gap)); }); sched(); }
+addEventListener('resize',()=>requestAnimationFrame(layout));
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>layout());
+addEventListener('load',()=>layout());
 const CATS={
   all:{ar:'الكل',en:'All'},
   cine:{ar:'سينمائي',en:'Cinematic'},
@@ -487,7 +496,7 @@ function renderGrid(){
 }
 function applyFilter(){
   order=[];
-  grid.querySelectorAll('.card').forEach(el=>{const show=cat==='all'||el.dataset.c===cat;el.hidden=!show;if(show)order.push(+el.dataset.i)}); sched();
+  grid.querySelectorAll('.card').forEach(el=>{const show=cat==='all'||el.dataset.c===cat;el.hidden=!show;if(show)order.push(+el.dataset.i)}); layout();
 }
 
 const lb=$('#lb'), lbVid=$('#lbVid'); let cur=-1, lastFocus=null;
