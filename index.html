@@ -213,6 +213,21 @@ html[dir="rtl"].js .rvx{clip-path:inset(0 0 0 100%)}
 <script>document.documentElement.classList.add("js")</script>
 <div id="intro" hidden aria-hidden="true"><span class="x"></span><span class="y"></span><div class="ring"><span class="num" id="introNum">3</span></div><div class="cap">TAHA ALI OUDAH · PORTFOLIO</div></div>
 <div class="wipe" id="wipe" aria-hidden="true"><span id="wipeTxt"></span></div>
+<script>
+(function(){ if(!/[?&]debug/.test(location.search)) return;
+  const box=document.createElement('pre'); box.id='dbg';
+  box.style.cssText='position:fixed;left:6px;right:6px;bottom:6px;z-index:99999;max-height:42vh;overflow:auto;margin:0;padding:8px;background:rgba(255,255,0,.94);color:#000;font:11px/1.35 ui-monospace,Menlo,monospace;direction:ltr;text-align:left;white-space:pre-wrap;border-radius:8px;pointer-events:none';
+  const log=m=>{ box.textContent=(m+'\n'+box.textContent).slice(0,4000); };
+  window.__dbg=log;
+  addEventListener('error',e=>log('ERR '+e.message+' @'+(e.lineno||'')));
+  addEventListener('unhandledrejection',e=>log('REJ '+(e.reason&&e.reason.message||e.reason)));
+  const d=el=>{ if(!el) return 'null'; let s=el.tagName.toLowerCase(); if(el.id) s+='#'+el.id; if(el.className&&typeof el.className==='string') s+='.'+el.className.trim().split(/\s+/).join('.'); return s; };
+  const chain=el=>{ const a=[]; while(el&&a.length<4){ a.push(d(el)); el=el.parentElement; } return a.join(' < '); };
+  document.addEventListener('touchend',e=>{ const t=e.changedTouches[0]; const el=document.elementFromPoint(t.clientX,t.clientY); log('TOUCH '+Math.round(t.clientX)+','+Math.round(t.clientY)+' top: '+chain(el)); },{capture:true,passive:true});
+  document.addEventListener('click',e=>log('CLICK on '+chain(e.target)),true);
+  addEventListener('DOMContentLoaded',()=>{ document.body.appendChild(box); log('UA '+navigator.userAgent); log('cards '+document.querySelectorAll('.card').length+' lb='+(document.getElementById('lb')||{}).hidden); });
+})();
+</script>
 <div class="topo" aria-hidden="true"></div>
 
 <header>
@@ -501,6 +516,7 @@ function applyFilter(){
 
 const lb=$('#lb'), lbVid=$('#lbVid'); let cur=-1, lastFocus=null;
 function openLb(i){
+  if(window.__dbg) window.__dbg('openLb '+i);
   cur=i; const w=WORKS[i]; lastFocus=document.activeElement;
   $('#lbTitle').textContent=w.t[lang];
   $('#lbSub').textContent=CATS[w.c][lang]+(w.cl?' · '+w.cl:'')+' · '+fmt(w.dur);
